@@ -260,7 +260,9 @@ func ParseManifest(ctx context.Context, name string, data []byte) (*Manifest, er
 	if err != nil {
 		return nil, err
 	}
-	if len(damage) > 0 {
+	// An edit that LevelDB is still writing is not damage: the edits before
+	// it describe a consistent state.
+	if len(damage) > 0 && !onlyTornTail(damage, int64(len(data))) {
 		return nil, fmt.Errorf("%w: manifest %s has %d damaged section(s)", ErrCorrupt, name, len(damage))
 	}
 	if len(batches) == 0 {
