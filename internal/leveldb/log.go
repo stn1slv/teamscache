@@ -20,6 +20,12 @@ const (
 	fragLast   = 4
 )
 
+// Reasons for log damage that callers check.
+const (
+	reasonIncompleteTail = "incomplete record at the end of the file"
+	reasonInterrupted    = "record interrupted by damaged data"
+)
+
 type logDamage struct {
 	offset int64
 	length int64
@@ -70,10 +76,10 @@ func readLogBatches(ctx context.Context, data []byte) ([]logBatch, []logDamage, 
 			dataStart := pos + logHeaderSize
 
 			if dataStart+length > len(block) {
-				abandon(headerOffset, "record interrupted by damaged data")
+				abandon(headerOffset, reasonInterrupted)
 				reason := "record length runs past the end of its block"
 				if atEOF {
-					reason = "incomplete record at the end of the file"
+					reason = reasonIncompleteTail
 				}
 				skip(headerOffset, int64(len(block)-pos), reason)
 				break
@@ -115,12 +121,12 @@ func readLogBatches(ctx context.Context, data []byte) ([]logBatch, []logDamage, 
 					batches = append(batches, logBatch{offset: dataOffset, data: bytes.Join(fragments, nil)})
 				}
 			default:
-				abandon(headerOffset, "record interrupted by damaged data")
+				abandon(headerOffset, reasonInterrupted)
 				skip(headerOffset, int64(logHeaderSize+length), "unknown record type")
 			}
 		}
 	}
-	abandon(int64(len(data)), "incomplete record at the end of the file")
+	abandon(int64(len(data)), reasonIncompleteTail)
 	return batches, damage, nil
 }
 
@@ -136,7 +142,7 @@ func HasIncompleteLogTail(ctx context.Context, data []byte) (bool, error) {
 	}
 	end := int64(len(data))
 	for _, d := range damage {
-		if d.offset+d.length == end && d.reason == "incomplete record at the end of the file" {
+		if d.offset+d.length == end && d.reason == reasonIncompleteTail {
 			return true, nil
 		}
 	}
@@ -226,4 +232,24 @@ func lengthPrefixed(data []byte) ([]byte, int) {
 		return nil, 0
 	}
 	return data[n : n+int(length)], n + int(length)
+}
+
+// onlyTornTail reports whether all damage is one record cut off at the end of
+// a file of size bytes, as when a writer was still appending it. LevelDB's own
+// reader treats such a tail as the end of the file. A record with several
+// fragments whose last fragment is cut off gives two entries: its earlier
+// fragments, then the cut-off fragment.
+func onlyTornTail(damage []logDamage, size int64) bool {
+	if len(damage) == 0 || len(damage) > 2 {
+		return false
+	}
+	last := damage[len(damage)-1]
+	if last.reason != reasonIncompleteTail || last.offset+last.length != size {
+		return false
+	}
+	if len(damage) == 1 {
+		return true
+	}
+	first := damage[0]
+	return first.reason == reasonInterrupted && first.offset+first.length == last.offset
 }

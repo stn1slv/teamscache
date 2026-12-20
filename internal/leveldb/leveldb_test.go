@@ -177,6 +177,29 @@ func TestDecodeSnappyRejectsHugeSizes(t *testing.T) {
 	require.ErrorIs(t, err, ErrCorrupt)
 }
 
+func TestDecodeSnappyRejectsSizesTheInputCannotHold(t *testing.T) {
+	t.Parallel()
+	// Declares 256 MiB - 1 bytes, then holds one literal byte. Decoding it
+	// would allocate the declared size before it finds the data too short.
+	src := binary.AppendUvarint(nil, MaxDecodedSize-1)
+	src = append(src, 0x00, 'a')
+
+	_, err := DecodeSnappy(src)
+
+	require.ErrorIs(t, err, ErrCorrupt)
+}
+
+func TestDecodeSnappyAcceptsHighlyCompressedData(t *testing.T) {
+	t.Parallel()
+	// Repeated bytes compress to 3-byte copies of 64 bytes, the highest ratio.
+	want := bytes.Repeat([]byte{0}, 1<<20)
+
+	got, err := DecodeSnappy(snappy.Encode(nil, want))
+
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+}
+
 func TestDataFileNames(t *testing.T) {
 	t.Parallel()
 	assert.True(t, IsDataFile("000123.ldb"))

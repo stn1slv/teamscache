@@ -21,13 +21,19 @@ const (
 // sizes come from corrupt data, and decoding them would waste memory.
 const MaxDecodedSize = 256 << 20
 
+// maxSnappyRatio is an upper bound of decoded size per byte of Snappy data.
+const maxSnappyRatio = 32
+
 // DecodeSnappy decodes a Snappy block after checking its declared size.
 func DecodeSnappy(src []byte) ([]byte, error) {
 	n, err := snappy.DecodedLen(src)
 	if err != nil {
 		return nil, err
 	}
-	if n > MaxDecodedSize {
+	// Snappy expands data at most about 21 times (a 3-byte copy writes 64
+	// bytes), so a larger declared size is corrupt. Checking it before
+	// decoding avoids allocating the declared size for a short input.
+	if n > MaxDecodedSize || int64(n) > maxSnappyRatio*int64(len(src)) {
 		return nil, fmt.Errorf("%w: snappy data declares %d bytes", ErrCorrupt, n)
 	}
 	return snappy.Decode(nil, src)
