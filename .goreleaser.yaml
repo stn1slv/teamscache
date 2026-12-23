@@ -73,19 +73,26 @@ release:
   footer: |
     **Full Changelog**: https://github.com/stn1slv/teamscache/compare/{{ .PreviousTag }}...{{ .Tag }}
 
-brews:
+homebrew_casks:
   - name: teamscache
+    binaries:
+      - teamscache
     repository:
       owner: stn1slv
       name: homebrew-tap
       # A custom token is needed to push to a different repository
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
-    directory: Formula
+    directory: Casks
     # Skip the tap until the TAP_GITHUB_TOKEN secret is set, so a release
     # without it still succeeds.
     skip_upload: '{{ if eq (index .Env "TAP_GITHUB_TOKEN") "" }}true{{ else }}false{{ end }}'
     homepage: "https://github.com/stn1slv/teamscache"
     description: "Read the local Microsoft Teams message cache from the command line or over MCP"
-    license: "MIT"
-    test: |
-      system "#{bin}/teamscache", "--version"
+    # The binary is not signed, so remove the quarantine flag that macOS
+    # puts on downloaded files.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/teamscache"]
+          end

@@ -37,5 +37,5 @@ jobs:
         env:
           # Used to create the GitHub Release on teamscache
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Used to push the formula to stn1slv/homebrew-tap
+          # Used to push the cask to stn1slv/homebrew-tap
           TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
