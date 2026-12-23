@@ -43,12 +43,35 @@ archives:
       {{- else }}{{ .Arch }}{{ end }}
       {{- if .Arm }}v{{ .Arm }}{{ end }}
 
+# Used only when the GitHub release has no notes yet. Notes written by hand,
+# for example with "gh release create --notes-file", are kept.
 changelog:
   sort: asc
+  format: '{{ .Message }}'
   filters:
     exclude:
-      - '^docs:'
-      - '^test:'
+      - '^(docs|test|ci)(\(.+\))?!?:'
+  # A commit goes to the first group that matches; "order" sets the position.
+  groups:
+    - title: Dependencies
+      regexp: '^\w+\(deps.*\)!?:'
+      order: 2
+    - title: New
+      regexp: '^feat(\(.+\))?!?:'
+      order: 0
+    - title: Fixed
+      regexp: '^fix(\(.+\))?!?:'
+      order: 1
+    # Not excluded, because a squash merge can leave only this subject.
+    - title: Pull requests
+      regexp: '^Merge pull request '
+      order: 4
+    - title: Other changes
+      order: 3
+
+release:
+  footer: |
+    **Full Changelog**: https://github.com/stn1slv/teamscache/compare/{{ .PreviousTag }}...{{ .Tag }}
 
 brews:
   - name: teamscache
