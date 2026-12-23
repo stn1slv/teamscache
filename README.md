@@ -13,8 +13,10 @@ To read Teams messages through Microsoft Graph, you need permissions such as `Ch
 With Homebrew on macOS or Linux:
 
 ```bash
-brew install stn1slv/tap/teamscache
+brew install --cask stn1slv/tap/teamscache
 ```
+
+If you installed v0.1.5 or earlier with Homebrew, see [how to move to the cask](https://github.com/stn1slv/teamscache/releases/tag/v0.1.6).
 
 Binaries for macOS, Linux and Windows are on the [releases page](https://github.com/stn1slv/teamscache/releases).
 
