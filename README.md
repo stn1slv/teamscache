@@ -1,4 +1,6 @@
-# teamscache
+<p align="center">
+  <img src="assets/banner.png" alt="teamscache: local Teams chats as JSON and MCP" width="800">
+</p>
 
 `teamscache` reads the message cache of the new Microsoft Teams (v2) desktop client on your computer. It prints chats, messages and @-mentions as JSON, and it can also run as a read-only MCP server for AI assistants.
 
